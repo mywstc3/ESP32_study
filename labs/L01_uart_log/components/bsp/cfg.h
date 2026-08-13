@@ -5,12 +5,14 @@
 
 #define CFG_SSID_MAX 32
 #define CFG_PASS_MAX 64
+#define CFG_IP_MAX   16
 
 typedef struct {
     char sta_ssid[CFG_SSID_MAX];
     char sta_pass[CFG_PASS_MAX];
     char ap_ssid[CFG_SSID_MAX];
     char ap_pass[CFG_PASS_MAX];
+    char ap_ip[CFG_IP_MAX];   /* SoftAP 本机 IP，默认 192.168.4.1 */
     int ap_channel;
     int tcp_port;
 } conn_cfg_t;

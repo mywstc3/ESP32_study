@@ -7,8 +7,9 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
-#include "nvs_flash.h"
+#include "esp_netif.h"
 #include "esp_mac.h"
+#include "nvs_flash.h"
 #include "lwip/err.h"
 #include "lwip/sys.h"
 #include "WIFI.h"
@@ -40,6 +41,28 @@ static void fill_ap_config(wifi_config_t *out, const conn_cfg_t *cfg)
     if (strlen(cfg->ap_pass) == 0) {
         out->ap.authmode = WIFI_AUTH_OPEN;
     }
+}
+
+/** SoftAP 静态 IP（可配置，默认 192.168.4.1） */
+static void apply_ap_static_ip(esp_netif_t *ap_netif, const conn_cfg_t *cfg)
+{
+    if (ap_netif == NULL || cfg == NULL || cfg->ap_ip[0] == '\0') {
+        return;
+    }
+
+    esp_netif_ip_info_t ip_info;
+    memset(&ip_info, 0, sizeof(ip_info));
+    if (esp_netif_str_to_ip4(cfg->ap_ip, &ip_info.ip) != ESP_OK) {
+        ESP_LOGW(TAG_AP, "bad ap_ip '%s', keep default", cfg->ap_ip);
+        return;
+    }
+    ip_info.gw = ip_info.ip;
+    esp_netif_set_ip4_addr(&ip_info.netmask, 255, 255, 255, 0);
+
+    ESP_ERROR_CHECK(esp_netif_dhcps_stop(ap_netif));
+    ESP_ERROR_CHECK(esp_netif_set_ip_info(ap_netif, &ip_info));
+    ESP_ERROR_CHECK(esp_netif_dhcps_start(ap_netif));
+    ESP_LOGI(TAG_AP, "SoftAP IP set to %s", cfg->ap_ip);
 }
 
 static void event_handler(void *arg, esp_event_base_t event_base,
@@ -131,7 +154,8 @@ void wifi_init_softap(const conn_cfg_t *cfg)
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
-    esp_netif_create_default_wifi_ap();
+    esp_netif_t *ap_netif = esp_netif_create_default_wifi_ap();
+    apply_ap_static_ip(ap_netif, cfg);
 
     wifi_init_config_t wifi_cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&wifi_cfg));
@@ -148,8 +172,8 @@ void wifi_init_softap(const conn_cfg_t *cfg)
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
-    ESP_LOGI(TAG_AP, "wifi_init_softap finished. SSID:%s password:%s channel:%d",
-             cfg->ap_ssid, cfg->ap_pass, cfg->ap_channel);
+    ESP_LOGI(TAG_AP, "wifi_init_softap finished. SSID:%s password:%s channel:%d ip:%s",
+             cfg->ap_ssid, cfg->ap_pass, cfg->ap_channel, cfg->ap_ip);
 }
 
 void wifi_AP_STA_init(const conn_cfg_t *cfg)
@@ -164,7 +188,8 @@ void wifi_AP_STA_init(const conn_cfg_t *cfg)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
     esp_netif_create_default_wifi_sta();
-    esp_netif_create_default_wifi_ap();
+    esp_netif_t *ap_netif = esp_netif_create_default_wifi_ap();
+    apply_ap_static_ip(ap_netif, cfg);
 
     wifi_init_config_t wifi_cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&wifi_cfg));
@@ -191,7 +216,8 @@ void wifi_AP_STA_init(const conn_cfg_t *cfg)
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
-    ESP_LOGI(TAG_AP, "SoftAP SSID:%s ch:%d", cfg->ap_ssid, cfg->ap_channel);
+    ESP_LOGI(TAG_AP, "SoftAP SSID:%s ch:%d ip:%s",
+             cfg->ap_ssid, cfg->ap_channel, cfg->ap_ip);
     ESP_LOGI(TAG_STA, "STA joining SSID:%s ...", cfg->sta_ssid);
 
     EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group,

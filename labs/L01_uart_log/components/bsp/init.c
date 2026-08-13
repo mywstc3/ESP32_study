@@ -1,5 +1,6 @@
 #include "WIFI.h"
 #include "cfg.h"
+#include "http_cfg.h"
 #include "tcp_server.h"
 #include "uart.h"
 
@@ -17,6 +18,7 @@ static conn_cfg_t s_cfg;
 void app_task(void)
 {
     tcp_server_start((uint16_t)s_cfg.tcp_port);
+    ESP_ERROR_CHECK(http_cfg_start());
 }
 
 void bsp_init(void)
@@ -36,8 +38,8 @@ void bsp_init(void)
         esp_log_level_set("wifi", CONFIG_LOG_MAXIMUM_LEVEL);
     }
 
-    ESP_LOGI(TAG, "net cfg: sta=%s ap=%s tcp=%d",
-             s_cfg.sta_ssid, s_cfg.ap_ssid, s_cfg.tcp_port);
+    ESP_LOGI(TAG, "net cfg: sta=%s ap=%s ap_ip=%s tcp=%d",
+             s_cfg.sta_ssid, s_cfg.ap_ssid, s_cfg.ap_ip, s_cfg.tcp_port);
 
     /* Rings + UART tasks must exist before TCP may write them. */
     bsp_uart_start();

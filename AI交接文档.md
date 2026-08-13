@@ -1,11 +1,12 @@
 # ESP32_study / VB02 学习路线 — AI 交接文档
 
 > **用途**：新 AI 优先读本文件，再按需打开链接的学习笔记与正式仓。  
-> **最后更新**：2026-08-10（新增 `docs/08` 官方 examples 导读；多根工作区需 Pick lab）  
+> **最后更新**：2026-08-13（`L01_uart_log`：APSTA+NVS+TCP 透传+HTTP 配网+UART2M；文档已同步）  
 > **用户**：毛宇文（熟悉 STM32/GD32，**无** ESP32 经验，用本项目学 ESP32-C5）  
 > **学习仓**：`e:\wtzn\wt_project\ESP32_study`（本目录）  
 > **产品仓**：`e:\wtzn\wt_project\VB02-WIFI-5G` → https://github.com/witrobot/VB02-WIFI-5G  
-> **需求书**：`VB02-WIFI-5G/docs/requirements/需求书.md`
+> **需求书**：`VB02-WIFI-5G/docs/requirements/需求书.md`  
+> **相关联调**：轮臂 ROS 侧 TCP 混传 / `joint_state_web`（ESP 只提供单字节流）
 
 ---
 
@@ -83,38 +84,48 @@
 
 | 项 | 状态 | 备注 |
 |----|------|------|
-| 学习笔记 | ✅ | 2026-08-06 迁入 `docs/` 统一结构 |
-| AI 交接文档 | ✅ | 即本文件；已明确学习轨不进日报 |
-| IDF 安装/版本 | ⬜ | 待用户填：__________ |
-| hello_world 烧录 | ⬜ | COM：__________ |
-| L00_skeleton | ⬜ | |
-| L01–L08 | ⬜ | 见 `00` 勾选 |
-| 板级引脚表 | ⬜ | 应写入 `notes/板级引脚.md` |
-| 产品仓组件化合入 | ⬜ | 见 `07`；**仅此项相关产品工作可进日报** |
+| 学习笔记 | ✅ | `docs/00`～`08`；L04/L08 验收勾选已与 L01 对齐 |
+| AI 交接文档 | ✅ | 本文件；学习轨不进日报 |
+| IDF 安装/版本 | ✅ | 本机 **v5.5.5**；Target **esp32c5** |
+| hello_world 烧录 | ✅ | 早期已验通 |
+| L00_skeleton | ⬜ | 可跳过；直接用 L01 |
+| **L01_uart_log（综合）** | ✅ | APSTA + NVS + TCP 透传 + HTTP:80 + UART1@2M |
+| L02 / L03 | ⬜ | GPIO / SPI |
+| L04～L08 分册能力 | ✅ 主路径 | 合入 L01；缺：STA 静态 IP、TCP Client、mDNS、901WIFI UI |
+| 板级引脚表 | 部分 | UART1 TX4/RX5；完善见 `notes/` |
+| 产品仓组件化合入 | ⬜ | 见 `07` |
 
-**最近一次会话要点（2026-08-06）**
+**最近一次会话要点（2026-08-13）**
 
-- 讲义全部迁入 `docs/`：`00`～`07` 统一为「一阶段一文件夹 + README.md」。  
-- 根目录仅保留总入口、AI 交接、`labs/`、`notes/`。  
-- `labs/README` 拆成短入口 + `大仓与插件.md` + `调试指南.md`。  
-- 环境验通状态仍见下表（IDF / hello_world 未变）。
+- `L01_uart_log`：透明网关形态落地。  
+  - TCP↔UART1 透传（默认 :3333，端口 NVS）；UART **2M**；双环加大。  
+  - NVS `conn`：STA/AP SSID 密码、`ap_ip`、信道、`tcp_port`。  
+  - HTTP:80 配网页（`http_cfg`）：`GET /`、`/api/cfg`、`POST /save`→重启；**与 TCP 分离**。  
+- IP 发现：SoftAP → `http://192.168.4.1/`；同路由 → `http://<got ip>/`（勿混用 4.1）。  
+- 文档：  
+  - `labs/L01_uart_log/README.md`  
+  - `docs/L01-HTTP配网页与IP发现.md` / NVS 笔记 / 全过程  
+  - `docs/00`、`04/README`、`L04`/`L08` 勾选更新  
+- ROS：ESP 单字节流；混传拆帧在 ROS；配网用 ESP 网页不是 8765。
 
-**更早（2026-08-04）**
+**更早（2026-08-10 / 08-06）**
 
-- 用户提交需求书，要求在 `ESP32_study` 学习；AI 生成全套笔记；**未**实机安装 IDF。  
-- 用户明确：日报里不要有学习这部分。
+- `docs/08` examples 导读；多根工作区需 Pick `L01_uart_log`。  
+- 讲义迁入 `docs/`；学习轨不进日报。
 
 ---
 
 ## 5. 下一步（给下一个 AI）
 
-若用户未另有指令，默认推进：
+若用户未另有指令，默认：
 
-1. 编译用 [`ESP32_study.code-workspace`](./ESP32_study.code-workspace)：多根含 `L01_uart_log`；`F1` → `ESP-IDF: Pick a Workspace Folder` → lab。只开学习仓根目录时插件侧栏会空。  
-2. 读 `docs/02-环境搭建/README.md` + `检查清单.md`，协助验证（以教为主）。  
-3. 验通后更新本文件 §4 / §5，并提醒用户在 `docs/00` 打勾（仍不写日报）。
+1. 工作区 Pick **`L01_uart_log`**；先读 [`labs/L01_uart_log/README.md`](./labs/L01_uart_log/README.md)。  
+2. 验收配网页两条路径（SoftAP `192.168.4.1` / STA `got ip`）。  
+3. 协助 ROS TCP 联调约定：单 socket、断线重连；**不要**在 TCP 口配网。  
+4. 可选：mDNS、STA 静态 IP、TCP Client、L02/L03。  
+5. 迁入 `VB02-WIFI-5G` 前走 `docs/07`；未明令勿改产品主干。
 
-用户若说「直接帮我搭」：可在 `labs/` 创建工程，但仍要把关键命令与原理写回 `notes/`，避免只剩黑盒。
+用户若说「更新 ESP32 交接」：覆盖 §4 / §5 与页头日期。
 
 ---
 

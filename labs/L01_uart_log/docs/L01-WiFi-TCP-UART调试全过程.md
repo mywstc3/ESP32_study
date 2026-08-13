@@ -3,7 +3,7 @@
 > 来源：本次学习会话实操记录（ESP32-C5 / ESP-IDF v5.5.5）  
 > 工程：`ESP32_study/labs/L01_uart_log`  
 > 日期：约 2026-08-11  
-> 概念速查：[TCP-UART透传.md](./TCP-UART透传.md) · [WiFi-STA事件回调.md](./WiFi-STA事件回调.md) · [L01-NVS连接参数笔记.md](./L01-NVS连接参数笔记.md) · [TCP与Socket基础.md](../../../主题/网络/TCP与Socket基础.md)
+> 概念速查：[TCP-UART透传.md](./TCP-UART透传.md) · [WiFi-STA事件回调.md](./WiFi-STA事件回调.md) · [L01-NVS连接参数笔记.md](./L01-NVS连接参数笔记.md) · [L01-HTTP配网页与IP发现.md](./L01-HTTP配网页与IP发现.md) · [TCP与Socket基础.md](../../../主题/网络/TCP与Socket基础.md)
 
 本文按**真实踩坑顺序**写：目标是什么 → 每一步怎么验 → 出了什么现象 → 怎么定位 → 怎么改。不是 API 说明书。
 
@@ -26,22 +26,24 @@
 
 中间一度讨论过「ESP 看包头分两路 UART」，后改为：**分流全在下位机**；ESP 通常只要一路到下位机的业务 UART。
 
-### 固件拆成四块（最终形态）
+### 固件拆成五块（最终形态）
 
 | 层 | 文件 | 职责 |
 |----|------|------|
-| 配置 | `bsp/cfg.c` | NVS `conn`：SSID/密码/信道/TCP 端口 |
-| Wi‑Fi | `bsp/WIFI.c` | APSTA 联网、拿 IP（参数来自 `conn_cfg_t`） |
-| UART + 双环 | `bsp/uart.c` | UART1 + `StreamBuffer` + `uart_rx`/`uart_tx` |
-| TCP | `app/tcp_server.c` | listen/accept；端口可配；`recv`→环；`tcp_tx` 环→`send` |
+| 配置 | `bsp/cfg.c` | NVS `conn`：SSID/密码/AP IP/信道/TCP 端口 |
+| Wi‑Fi | `bsp/WIFI.c` | APSTA；SoftAP 可用配置 IP |
+| UART + 双环 | `bsp/uart.c` | UART1 @ 2M + `StreamBuffer` |
+| TCP | `app/tcp_server.c` | 透传 listen（自定义端口） |
+| HTTP | `app/http_cfg.c` | **:80 配网页**（与 TCP 分离） |
 
 启动顺序（`bsp/init.c`）：
 
 ```text
-nvs_flash_init → cfg_load → bsp_uart_start → wifi_AP_STA_init(&s_cfg) → tcp_server_start(port)
+nvs_flash_init → cfg_load → uart → wifi_AP_STA_init
+  → tcp_server_start(port) → http_cfg_start()
 ```
 
-环必须先于 TCP 可能写入，否则空指针/丢数。NVS 细节见 [L01-NVS连接参数笔记.md](./L01-NVS连接参数笔记.md)。
+环必须先于 TCP。配网/查 IP 见 [L01-HTTP配网页与IP发现.md](./L01-HTTP配网页与IP发现.md)。
 
 ---
 
@@ -275,7 +277,7 @@ PC 工具：
 ### 约束
 
 日志：`GPIO 12 and 11 are used as console UART I/O pins` → **业务勿用 11/12**。  
-本实验：`UART_NUM_1`，**TX=GPIO4，RX=GPIO5**，115200 8N1；RTS/CTS 不用则 `UART_PIN_NO_CHANGE`。
+本实验：`UART_NUM_1`，**TX=GPIO4，RX=GPIO5**，**2M（2000000）** 8N1（与下位机汇总口对齐）；RTS/CTS 不用则 `UART_PIN_NO_CHANGE`。驱动 RX/TX 缓冲与 StreamBuffer 已按 2M 加大。
 
 ### 移植坑（同 TCP）
 
@@ -372,6 +374,8 @@ Socket listening
 | 透传 | 双环 | 多任务 + StreamBuffer；先起 UART |
 | TCP 失败 | 旧 IP | 以最新 `got ip` 连接 |
 | NVS 配置 | SSID/端口可改 | `cfg_load`/`cfg_save`；APSTA 分 sta/ap 两份 `wifi_config_t` |
+| HTTP 配网 | :80 与 TCP 分离 | SoftAP→`192.168.4.1`；同路由→`got ip`；同网勿用 4.1 |
+| UART 2M | 对齐下位机 | `BRIDGE_UART_BAUD_RATE=2000000`；加大 ring |
 
 ---
 
@@ -379,17 +383,15 @@ Socket listening
 
 **已完成：**
 
-- APSTA + TCP 监听（端口来自 NVS，默认 3333）  
-- UART1 双环 + `tcp_tx` 透传骨架  
-- `bsp/cfg.*`：连接参数进 NVS namespace `conn`，启动 `cfg_load` 再启网  
+- APSTA + TCP 透传（端口 NVS，默认 3333）+ UART1 @ 2M 双环  
+- NVS `conn`（含可配 `ap_ip`）  
+- HTTP:80 配网页：`GET /`、`GET /api/cfg`、`POST /save`→重启  
 
-**建议下次接着验 / 做：**
+**建议下次：**
 
-1. 用**当前** STA IP（或 SoftAP `192.168.4.1`）按配置端口 `nc` 连上  
-2. USB‑TTL 接 GPIO4/5，双向对测  
-3. 改 `tcp_port` 后 `cfg_save`，复位确认端口仍变  
-4. L07 TCP Client（目标 IP/端口进 NVS）；L08 网页改参  
-5. 再评估迁入 VB02 正式工程的切入点  
+1. SoftAP / STA 两条路径各打开一次配网页验收  
+2. ROS：`transport=TCP`，填 STA IP:端口；单 socket 混传拆帧 + 重连  
+3. 可选 mDNS；正式仓再对齐 901WIFI UI  
 
 ---
 
@@ -397,16 +399,17 @@ Socket listening
 
 | 路径 | 说明 |
 |------|------|
-| `labs/L01_uart_log/components/bsp/cfg.c` / `cfg.h` | NVS 连接参数 |
-| `labs/L01_uart_log/components/bsp/WIFI.c` | APSTA（吃 `conn_cfg_t`） |
-| `labs/L01_uart_log/components/bsp/uart.c` / `uart.h` | UART + 环 |
-| `labs/L01_uart_log/components/bsp/init.c` | 启动顺序 |
-| `labs/L01_uart_log/components/app/tcp_server.c` | TCP 桥（端口可配） |
-| `labs/L01_uart_log/docs/L01-NVS连接参数笔记.md` | NVS 概念与踩坑 |
-| `学习/工程手册/项目参考/ESP32/TCP-UART透传.md` | 结构/API 速查（非过程） |
+| `components/bsp/cfg.c` / `cfg.h` | NVS 连接参数 |
+| `components/bsp/WIFI.c` | APSTA + SoftAP IP |
+| `components/bsp/uart.c` | UART + 环 |
+| `components/bsp/init.c` | 启动顺序 |
+| `components/app/tcp_server.c` | TCP 桥 |
+| `components/app/http_cfg.c` | HTTP 配网页 |
+| `docs/L01-NVS连接参数笔记.md` | NVS 概念 |
+| `docs/L01-HTTP配网页与IP发现.md` | 配网 / 查 IP |
 
 ---
 
 ## 12. 一句话回顾
 
-**透明网关 = 能稳定上网（优先 2.4G）+ 一个绑 `0.0.0.0` 的 TCP Server + 业务 UART 双环搬运；连接参数进 NVS；协议解析全在下位机。联调时先信串口 `got ip` 与 `Socket listening`，再查 PC 是否连对 IP、是否占 COM、是否用裸 TCP。**
+**透明网关 = APSTA + TCP 透传 + UART2M 双环；配网走 HTTP:80，业务走 TCP；STA IP 用串口 `got ip` 或 SoftAP 网页查看，勿与 `192.168.4.1` 搞混。**

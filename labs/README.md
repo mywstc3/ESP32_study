@@ -10,16 +10,10 @@
 ```text
 L00_hello_world/
 L00_skeleton/
-L01_uart_log/
+L01_uart_log/          ← 当前主工程（透传+NVS+HTTP 配网），见 L01_uart_log/README.md
 L02_gpio/
-L03_spi_whoami/
-L04_nvs_cfg/
-L05_wifi_ap/
-L06_wifi_sta/
-L07_tcp_socket/
-L08_http_min/
+...
 ```
-
 ## 创建方式
 
 ### 方式 A：ESP-IDF 扩展（Cursor / VS Code 插件，推荐日常用）

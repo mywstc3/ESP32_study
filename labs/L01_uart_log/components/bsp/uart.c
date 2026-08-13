@@ -13,9 +13,10 @@
 
 static const char *TAG = "uart_bridge";
 
-#define BUF_SIZE  (1024)
-#define RING_SIZE (4096)
-#define CHUNK     (256)
+/* 2M baud：加大驱动缓冲与双环，减轻高峰丢字节 */
+#define BUF_SIZE  (4096)
+#define RING_SIZE (16384)
+#define CHUNK     (1024)
 
 static StreamBufferHandle_t s_net2uart;
 static StreamBufferHandle_t s_uart2net;
@@ -36,7 +37,7 @@ void bsp_uart_init(void)
     intr_alloc_flags = ESP_INTR_FLAG_IRAM;
 #endif
 
-    ESP_ERROR_CHECK(uart_driver_install(BRIDGE_UART_PORT_NUM, BUF_SIZE * 2, 0, 0, NULL, intr_alloc_flags));
+    ESP_ERROR_CHECK(uart_driver_install(BRIDGE_UART_PORT_NUM, BUF_SIZE * 2, BUF_SIZE, 0, NULL, intr_alloc_flags));
     ESP_ERROR_CHECK(uart_param_config(BRIDGE_UART_PORT_NUM, &uart_config));
     ESP_ERROR_CHECK(uart_set_pin(BRIDGE_UART_PORT_NUM, BRIDGE_UART_TXD, BRIDGE_UART_RXD,
                                  BRIDGE_UART_RTS, BRIDGE_UART_CTS));
@@ -105,6 +106,7 @@ void bsp_uart_start(void)
 
     xTaskCreate(uart_rx_task, "uart_rx", 3072, NULL, 5, NULL);
     xTaskCreate(uart_tx_task, "uart_tx", 3072, NULL, 5, NULL);
-    ESP_LOGI(TAG, "UART bridge started (UART%d TX=%d RX=%d)",
-             BRIDGE_UART_PORT_NUM, BRIDGE_UART_TXD, BRIDGE_UART_RXD);
+    ESP_LOGI(TAG, "UART bridge started (UART%d TX=%d RX=%d baud=%d ring=%d)",
+             BRIDGE_UART_PORT_NUM, BRIDGE_UART_TXD, BRIDGE_UART_RXD,
+             BRIDGE_UART_BAUD_RATE, RING_SIZE);
 }

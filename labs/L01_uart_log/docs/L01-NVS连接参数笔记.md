@@ -176,9 +176,12 @@ wifi_AP_STA_init(&s_cfg);   // 不是未定义的 &cfg
 |------|-------------|
 | L04 NVS | 已做 `conn` namespace + load/save |
 | L07 端口/IP 可改 | Server 端口已可改；Client 目标 IP 尚未做 |
-| L08 网页改参 | 未做；GET/POST 可后续接 `cfg_save` |
+| L08 网页改参 | 已做：`app/http_cfg.c` HTTP:80；`GET /` 表单、`POST /save`→NVS→重启；与 TCP 透传分离 |
 
 量产注意：**禁止**升级流程里无脑 `nvs_flash_erase`。
+
+配网用法：手机连 SoftAP → 浏览器 `http://<ap_ip>/`（默认 `192.168.4.1`）→ 改 STA/AP/端口/AP IP → 保存重启。  
+查 STA IP / 同路由开网页细节：[L01-HTTP配网页与IP发现.md](./L01-HTTP配网页与IP发现.md)。
 
 ---
 

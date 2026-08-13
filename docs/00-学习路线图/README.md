@@ -47,16 +47,16 @@
 
 | Lab | 能力 | 需求关联 | 状态 |
 |-----|------|----------|------|
-| L01 | 日志 / UART 调试口 | 板载 TX0 打印 | [ ] |
+| L01 | 日志 / UART 调试口 | 板载 TX0 打印；业务 UART1@2M 透传 | [x] 合入 `L01_uart_log` |
 | L02 | GPIO | 指示灯 / 按键预留 | [ ] |
 | L03 | SPI 主模式读写 | IIM42652 准备 | [ ] |
-| L04 | NVS 读写 | 连接参数掉电保存 | [ ] |
-| L05 | SoftAP | AP 被连接 | [ ] |
-| L06 | Station + DHCP/静态 IP | STA 联网 | [ ] |
-| L07 | TCP Server/Client | 80 + 自定义端口 / STA TCP | [ ] |
-| L08 | 最小 HTTP 页 | 内置网页雏形 | [ ] |
+| L04 | NVS 读写 | 连接参数掉电保存 | [x] 合入 L01 `cfg` |
+| L05 | SoftAP | AP 被连接 | [x] 合入 L01 APSTA |
+| L06 | Station + DHCP/静态 IP | STA 联网 | [x] DHCP；静态 IP 未做 |
+| L07 | TCP Server/Client | 80 + 自定义端口 / STA TCP | [x] Server 透传；Client 未做 |
+| L08 | 最小 HTTP 页 | 内置网页雏形 | [x] `http_cfg` :80 配网 |
 
-细节见 [04-外设实验/README.md](../04-外设实验/README.md)。
+细节见 [04-外设实验/README.md](../04-外设实验/README.md)。实操入口：[`labs/L01_uart_log/README.md`](../../labs/L01_uart_log/README.md)。
 
 **出门标准：** 手机连设备 AP → 浏览器打开 80 端口看到自写页面；另一 TCP 端口能用网络调试助手收发。
 
