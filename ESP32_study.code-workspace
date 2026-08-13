@@ -1,0 +1,40 @@
+{
+  "folders": [
+    {
+      "name": "ESP32_study",
+      "path": "."
+    },
+    {
+      "name": "L01_uart_log",
+      "path": "labs/L01_uart_log"
+    },
+    {
+      "name": "idf-examples（只读参考）",
+      "path": "D:/51/esp32/5.5/Espressif/frameworks/esp-idf-v5.5.5/examples"
+    },
+    {
+      "path": "../../学习"
+    },
+    {
+      "path": "../idf5.5.4/idf5.5.4"
+    }
+  ],
+  "settings": {
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "C_Cpp.errorSquiggles": "disabled",
+    "idf.currentSetup": "D:/51/esp32/5.5/Espressif/frameworks/esp-idf-v5.5.5/",
+    "idf.extensionActivationMode": "always",
+    "idf.portWin": "COM29",
+    "idf.openOcdConfigs": [
+      "board/esp32c5-builtin.cfg"
+    ],
+    "idf.customExtraVars": {
+      "IDF_TARGET": "esp32c5"
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "espressif.esp-idf-extension"
+    ]
+  }
+}

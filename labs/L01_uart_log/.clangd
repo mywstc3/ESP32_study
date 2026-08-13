@@ -1,0 +1,7 @@
+CompileFlags:
+  Remove: [-f*, -m*]
+  CompilationDatabase: build
+
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None

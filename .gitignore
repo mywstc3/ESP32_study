@@ -1,0 +1,16 @@
+# Accidental IDF build at repo root
+/build/
+
+# ESP-IDF build trees inside labs
+labs/**/build/
+labs/**/sdkconfig
+labs/**/sdkconfig.old
+labs/**/dependencies.lock
+labs/**/.cache/
+
+# Lab 本机绝对路径 / 串口等；工作区入口用仓库根 ESP32_study.code-workspace
+labs/**/.vscode/
+
+# OS
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,7 @@
+{
+  // 单独打开本文件夹（非 .code-workspace）时：根目录不是 IDF 工程，勿激活插件 UI
+  // 编译请打开 ESP32_study.code-workspace，并用 Pick 选 L01_uart_log
+  "idf.extensionActivationMode": "never",
+  "idf.currentSetup": "D:/51/esp32/5.5/Espressif/frameworks/esp-idf-v5.5.5/",
+  "idf.portWin": "COM34"
+}
